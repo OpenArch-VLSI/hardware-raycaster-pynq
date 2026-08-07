@@ -268,8 +268,8 @@ always_ff @(posedge clk)
 
 always_ff @(posedge clk) begin
     if (main_state == ST_CALC_RAY_DIR) begin
-        ray_dir_x <= dir_x + `FIXP_MULT(plane_x, ray_x);
-        ray_dir_y <= dir_y + `FIXP_MULT(plane_y, ray_x);
+        ray_dir_x <= dir_x + `FIXP_MULT(plane_x, ray_x, ray_fixp_t);
+        ray_dir_y <= dir_y + `FIXP_MULT(plane_y, ray_x, ray_fixp_t);
     end
 end
 
@@ -309,7 +309,7 @@ always_comb begin
     inv_wall_dist_next = inv_wall_dist_ff;
 
     if (main_state == ST_CALC_DELTA_DIST_X) begin
-        inv_num_in = `FIXP_CAST(`FIXP_ABS(ray_dir_x), inv_fixp_t);
+        inv_num_in = `FIXP_CAST(`FIXP_ABS(ray_dir_x, ray_fixp_t), inv_fixp_t);
 
         if (inv_done)
             delta_dist_x_next = (inv_num_in < FIXP_INV_MIN) ?
@@ -318,7 +318,7 @@ always_comb begin
     end
 
     if (main_state == ST_CALC_DELTA_DIST_Y) begin
-        inv_num_in = `FIXP_CAST(`FIXP_ABS(ray_dir_y), inv_fixp_t);
+        inv_num_in = `FIXP_CAST(`FIXP_ABS(ray_dir_y, ray_fixp_t), inv_fixp_t);
 
         if (inv_done)
             delta_dist_y_next = (inv_num_in < FIXP_INV_MIN) ?
@@ -395,8 +395,8 @@ end
 
 always_ff @(posedge clk) begin
     if (main_state == ST_CALC_SIDE_DIST) begin
-        init_side_dist_x <= `FIXP_MULT(side_x_ext, delta_dist_x_ff);
-        init_side_dist_y <= `FIXP_MULT(side_y_ext, delta_dist_y_ff);
+        init_side_dist_x <= `FIXP_MULT(side_x_ext, delta_dist_x_ff, ext_pos_fixp_t);
+        init_side_dist_y <= `FIXP_MULT(side_y_ext, delta_dist_y_ff, ext_pos_fixp_t);
     end
 end
 
@@ -468,7 +468,7 @@ always_comb begin
     step_wall_dist = `FIXP_CAST(wall_dist_ff, ext_step_fixp_t);
 
     if (tex_state == ST_TEX_STEP) begin
-        ext_tex_step  = `FIXP_MULT(step_wall_dist, TEX_SCALE_EXT);
+        ext_tex_step  = `FIXP_MULT(step_wall_dist, TEX_SCALE_EXT, ext_step_fixp_t);
         tex_step_next = `FIXP_CAST(ext_tex_step, tex_step_fixp_t);
     end
 end
@@ -492,7 +492,7 @@ always_comb begin
         else
             ext_ray_dir = `FIXP_CAST(ray_dir_y, proj_fixp_t);
 
-        ext_dist        = `FIXP_MULT(ext_dist, ext_ray_dir);
+        ext_dist        = `FIXP_MULT(ext_dist, ext_ray_dir, proj_fixp_t);
         proj_frac_next  = unsigned'(ext_dist[-1:$right(pos_fixp_t)]);
     end
 end
@@ -542,7 +542,7 @@ always_ff @(posedge clk)
 always_ff @(posedge clk)
     if (main_state == ST_CALC_LINE_HEIGHT)
         if (wall_dist_ff[POS_W_INT-1:0] != '0)
-            tex_height_o <= W_V_RES'(`FIXP_MULT(FRAME_HEIGHT_FIXP, inv_wall_dist_ff));
+            tex_height_o <= W_V_RES'(`FIXP_MULT(FRAME_HEIGHT_FIXP, inv_wall_dist_ff, inv_dist_fixp_t));
         else
             tex_height_o <= FRAME_HEIGHT;
 
