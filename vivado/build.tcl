@@ -18,7 +18,6 @@ add_files ../rtl/dvi/serializer.sv
 add_files ../rtl/dvi/ds_buf.sv
 add_files ../rtl/dvi/dvi_top.sv
 add_files ../rtl/pynq_z2_top.sv
-add_files ../rtl/raycaster_pynq_z2_top.sv
 add_files ../rtl/raycast_top.sv
 add_files ../rtl/controls.sv
 add_files ../rtl/render.sv
@@ -35,7 +34,7 @@ set_property include_dirs {../rtl/memfiles} [current_fileset]
 add_files -fileset constrs_1 ../constraints/pynq-z2.xdc
 
 # Set top module
-set_property top raycaster_pynq_z2_top [current_fileset]
+set_property top pynq_z2_top [current_fileset]
 update_compile_order -fileset sources_1
 
 # Run Synthesis
