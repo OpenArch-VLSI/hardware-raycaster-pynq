@@ -10,6 +10,10 @@ set_property -dict { PACKAGE_PIN D20 IOSTANDARD LVCMOS33 } [get_ports { btn_i[1]
 set_property -dict { PACKAGE_PIN L20 IOSTANDARD LVCMOS33 } [get_ports { btn_i[2] }]
 set_property -dict { PACKAGE_PIN L19 IOSTANDARD LVCMOS33 } [get_ports { btn_i[3] }]
 
+## Switches
+set_property -dict { PACKAGE_PIN M20 IOSTANDARD LVCMOS33 } [get_ports { sw_i[0] }]
+set_property -dict { PACKAGE_PIN M19 IOSTANDARD LVCMOS33 } [get_ports { sw_i[1] }]
+
 ## HDMI TX
 set_property -dict { PACKAGE_PIN L17  IOSTANDARD TMDS_33  } [get_ports { tmds_clk_n }];
 set_property -dict { PACKAGE_PIN L16  IOSTANDARD TMDS_33  } [get_ports { tmds_clk_p }];
