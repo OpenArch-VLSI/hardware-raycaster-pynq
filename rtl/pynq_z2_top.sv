@@ -1,23 +1,24 @@
 `default_nettype none
 `include "dvi_pkg.svh"
 
-module pynq_z2_top (
+module pynq_z2_top #(
+    parameter bit TEST_PATTERN_MODE = 0
+) (
     input  var logic       sysclk,
     input  var logic [3:0] btn_i,
     input  var logic [1:0] sw_i,
 
-    output var logic [2:0] hdmi_out_data_p,
-    output var logic [2:0] hdmi_out_data_n,
-    output var logic       hdmi_out_clk_p,
-    output var logic       hdmi_out_clk_n,
+    output var logic [2:0] tmds_data_p,
+    output var logic [2:0] tmds_data_n,
+    output var logic       tmds_clk_p,
+    output var logic       tmds_clk_n,
     input  var logic [0:0] hdmi_out_hpd
 );
 
     // HPD is asserted by the monitor toward the source; this design only reads it and doesn't act on it yet.
 
     // Map buttons and switches for future use, not used in test pattern
-    logic [5:0] keys;
-    assign keys = {sw_i, btn_i}; // Active high
+    // (Removed orphaned keys bus per Issue 1)
 
     // Clock Generation
     logic clkfbout, clkfbout_buf;
@@ -95,28 +96,79 @@ module pynq_z2_top (
     
     assign rst = !pll_locked || (power_on_rst_cnt != '0);
 
+    // Input synchronization and debouncing (Buttons and Switches)
+    logic [3:0] btn_sync_0, btn_sync_1, btn_deb;
+    logic [1:0] sw_sync_0,  sw_sync_1,  sw_deb;
+    logic [15:0] debounce_cnt;
+    always_ff @(posedge pixel_clk) begin
+        if (rst) begin
+            btn_sync_0 <= '0;
+            btn_sync_1 <= '0;
+            btn_deb    <= '0;
+            sw_sync_0  <= '0;
+            sw_sync_1  <= '0;
+            sw_deb     <= '0;
+            debounce_cnt <= '0;
+        end else begin
+            btn_sync_0 <= btn_i;
+            btn_sync_1 <= btn_sync_0;
+            sw_sync_0  <= sw_i;
+            sw_sync_1  <= sw_sync_0;
+            debounce_cnt <= debounce_cnt + 16'd1;
+            if (debounce_cnt == 16'hFFFF) begin
+                btn_deb <= btn_sync_1;
+                sw_deb  <= sw_sync_1;
+            end
+        end
+    end
+
+
     // Test pattern logic
     logic [dvi_pkg::W_H_RES-1:0] x;
     logic [dvi_pkg::W_V_RES-1:0] y;
     logic in_range;
 
-    logic [7:0] red, green, blue;
+    logic [7:0] tp_red, tp_green, tp_blue;
 
     always_comb begin
         if (x < 213) begin
-            red   = 8'hFF;
-            green = 8'h00;
-            blue  = 8'h00;
+            tp_red   = 8'hFF;
+            tp_green = 8'h00;
+            tp_blue  = 8'h00;
         end else if (x < 426) begin
-            red   = 8'h00;
-            green = 8'hFF;
-            blue  = 8'h00;
+            tp_red   = 8'h00;
+            tp_green = 8'hFF;
+            tp_blue  = 8'h00;
         end else begin
-            red   = 8'h00;
-            green = 8'h00;
-            blue  = 8'hFF;
+            tp_red   = 8'h00;
+            tp_green = 8'h00;
+            tp_blue  = 8'hFF;
         end
     end
+
+    // Raycast logic
+    logic [7:0] rc_red, rc_green, rc_blue;
+    raycast_top raycast_inst (
+        .px_clk             (pixel_clk),
+        .rst                (rst),
+        .key_forward_i      (btn_deb[0]),
+        .key_backward_i     (btn_deb[1]),
+        .key_left_i         (sw_deb[0]),
+        .key_right_i        (sw_deb[1]),
+        .key_rotate_left_i  (btn_deb[2]),
+        .key_rotate_right_i (btn_deb[3]),
+        .px_x_i             (x),
+        .px_y_i             (y),
+        .in_range_i         (in_range),
+        .red_o              (rc_red),
+        .green_o            (rc_green),
+        .blue_o             (rc_blue)
+    );
+
+    logic [7:0] red, green, blue;
+    assign red   = TEST_PATTERN_MODE ? tp_red   : rc_red;
+    assign green = TEST_PATTERN_MODE ? tp_green : rc_green;
+    assign blue  = TEST_PATTERN_MODE ? tp_blue  : rc_blue;
 
     dvi_top dvi_top_inst (
         .serial_clk  (serial_clk),
@@ -128,10 +180,10 @@ module pynq_z2_top (
         .x_o         (x),
         .y_o         (y),
         .in_range_o  (in_range),
-        .tmds_data_p (hdmi_out_data_p),
-        .tmds_data_n (hdmi_out_data_n),
-        .tmds_clk_p  (hdmi_out_clk_p),
-        .tmds_clk_n  (hdmi_out_clk_n)
+        .tmds_data_p (tmds_data_p),
+        .tmds_data_n (tmds_data_n),
+        .tmds_clk_p  (tmds_clk_p),
+        .tmds_clk_n  (tmds_clk_n)
     );
 
 endmodule
