@@ -8,7 +8,6 @@ module raycast_top #(
     parameter real MOVEMENT_SPEED = 0.8,
     parameter real ROTATION_SPEED = 0.4
 ) (
-    input  var logic       serial_clk,
     input  var logic       px_clk,
     input  var logic       rst,
 
@@ -20,10 +19,15 @@ module raycast_top #(
     input  var logic       key_rotate_left_i,
     input  var logic       key_rotate_right_i,
 
-    output var logic [2:0] tmds_data_p,
-    output var logic [2:0] tmds_data_n,
-    output var logic       tmds_clk_p,
-    output var logic       tmds_clk_n
+    // Pixel coordinates from DVI controller
+    input  var logic [dvi_pkg::W_H_RES-1:0] px_x_i,
+    input  var logic [dvi_pkg::W_V_RES-1:0] px_y_i,
+    input  var logic       in_range_i,
+
+    // RGB pixel output
+    output var logic [dvi_pkg::W_COLOR-1:0] red_o,
+    output var logic [dvi_pkg::W_COLOR-1:0] green_o,
+    output var logic [dvi_pkg::W_COLOR-1:0] blue_o
 );
 
 import fixp_pkg::*;
@@ -65,13 +69,7 @@ logic [W_NUM_TEX-1:0] texture;
 logic                 lookup_render;
 logic                 wall_hit;
 
-logic [W_COLOR-1:0]   red;
-logic [W_COLOR-1:0]   green;
-logic [W_COLOR-1:0]   blue;
 
-logic [W_H_RES-1:0]   px_x;
-logic [W_V_RES-1:0]   px_y;
-logic                 in_range;
 
 logic                 frame_start;
 logic                 frame_done;
@@ -104,8 +102,8 @@ assign map_addr = (map_addr_t'(map_y) * map_addr_t'(MAP_SIDE)) + map_addr_t'(map
 always_ff @(posedge px_clk)
     texture <= map[map_addr];
 
-assign frame_start = (px_x == '0) && (px_y == '0) && in_range;
-assign frame_done  = (px_x == FRAME_WIDTH - 1) && (px_y == FRAME_HEIGHT - 1);
+assign frame_start = (px_x_i == '0) && (px_y_i == '0) && in_range_i;
+assign frame_done  = (px_x_i == FRAME_WIDTH - 1) && (px_y_i == FRAME_HEIGHT - 1);
 
 always_ff @(posedge px_clk)
     if (rst)
@@ -128,13 +126,13 @@ render render (
     .clk            (px_clk      ),
     .rst            (rst         ),
 
-    .px_x_i         (px_x        ),
-    .px_y_i         (px_y        ),
-    .in_range_i     (in_range    ),
+    .px_x_i         (px_x_i      ),
+    .px_y_i         (px_y_i      ),
+    .in_range_i     (in_range_i  ),
     .new_frame_i    (frame_start ),
-    .red_o          (red         ),
-    .green_o        (green       ),
-    .blue_o         (blue        ),
+    .red_o          (red_o       ),
+    .green_o        (green_o     ),
+    .blue_o         (blue_o      ),
 
     .lookup_map_x_o (render_map_x),
     .lookup_map_y_o (render_map_y),
@@ -180,24 +178,7 @@ controls #(
     .plane_y_o          (plane_y           )
 );
 
-dvi_top dvi_top (
-    .serial_clk  (serial_clk ),
-    .pixel_clk   (px_clk     ),
-    .rst         (rst        ),
 
-    .red_i       (red        ),
-    .green_i     (green      ),
-    .blue_i      (blue       ),
-
-    .x_o         (px_x       ),
-    .y_o         (px_y       ),
-    .in_range_o  (in_range   ),
-
-    .tmds_data_p (tmds_data_p),
-    .tmds_data_n (tmds_data_n),
-    .tmds_clk_p  (tmds_clk_p ),
-    .tmds_clk_n  (tmds_clk_n )
-);
 
 endmodule
 
