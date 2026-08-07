@@ -133,9 +133,9 @@ always_comb begin
     end else if (state == ST_ITERATE) begin
 
         if (!iter_cnt[0]) begin
-            approx_mid_next = `INT_TO_FIXP(2, inv_fixp_t) - `FIXP_MULT(num_ff,  approx_ff);
+            approx_mid_next = `INT_TO_FIXP(2, inv_fixp_t) - `FIXP_MULT(num_ff,  approx_ff, inv_fixp_t);
         end else begin
-            approx_next     = `FIXP_MULT(approx_ff, approx_mid_ff);
+            approx_next     = `FIXP_MULT(approx_ff, approx_mid_ff, inv_fixp_t);
         end
 
     end
