@@ -331,7 +331,7 @@ always_comb begin
 
     step_frac       = rd_tex_step[-1:$right(rd_tex_step)];
     height_ext      = { FRAME_HEIGHT[W_V_RES-1:1], { TEX_ZOOM_W_FRAC {1'b0} } };
-    temp_mult       = `FIXP_MULT(height_ext, step_frac);
+    temp_mult       = `FIXP_MULT(height_ext, step_frac, tex_frac_fixp_t);
 
     if (rd_tex_step < TEX_SCALE)
         tex_zoom_next = { TEX_ZOOM_W_INT'(TEX_SIDE >> 1), { TEX_ZOOM_W_FRAC {1'b0} } } -
@@ -363,7 +363,7 @@ always_comb begin
     // value could be later restored by applying opposite right shift
     tex_align_ext    = { tex_align_p1, { ALIGN_EXT_PAD {1'b0} } };
     tex_step_ext     = `FIXP_CAST(tex_step_p1, align_fixp_t);
-    tex_align_scaled = `FIXP_MULT(tex_align_ext, tex_step_ext);
+    tex_align_scaled = `FIXP_MULT(tex_align_ext, tex_step_ext, align_fixp_t);
 
     // Shift y_zoom_offset to account for shifted tex_align_scaled, then take
     // the integer part of the sum (accounting for previous shift, so we take
