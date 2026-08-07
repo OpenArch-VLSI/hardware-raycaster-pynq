@@ -191,7 +191,8 @@ always_comb begin
     else if (calc_state == ST_SCALE_DIR)
         step_next = `FIXP_MULT(
             step_ff,
-            `REAL_TO_FIXP(MOVEMENT_SPEED, ray_fixp_t)
+            `REAL_TO_FIXP(MOVEMENT_SPEED, ray_fixp_t),
+            ray_fixp_t
         );
 end
 
