@@ -19,9 +19,14 @@ This document details the decisions made while porting the `hardware_raycast` pr
 - **Reasoning:** As stated in the TUL PYNQ-Z2 Reference Manual v1.1, Table 7, the HPD pin on the HDMI OUT connector is an input to the FPGA (driven by the monitor). An earlier version of this document mistakenly stated we should drive this pin to 1'b1, which caused a "driven by constant" warning and violated the board's electrical specification.
 
 ## Buttons and Switches
-- **Decision:** Mapped the 4 buttons and 2 switches on the PYNQ-Z2 to the `keys` inputs, and omitted the active-low inversion.
+- **Decision:** Mapped the 4 buttons and 2 switches on the PYNQ-Z2 to the movement controls (strafe mapped to switches SW0/SW1).
 - **Reasoning:** The original Gowin design used active-low buttons (`keys_inv_i`). The PYNQ-Z2 uses active-high buttons and switches. Therefore, the `~` inversion was removed in `pynq_z2_top.sv`.
+- **Note:** SW0 and SW1 on the PYNQ-Z2 are latching/slide switches, not momentary buttons. Activating a switch produces continuous strafe in that direction until it is manually toggled back. This is a different interaction model from the momentary buttons used for forward/backward/rotate, but it is a deliberate trade-off given the limited number of buttons on the board.
 
 ## Reset Strategy
 - **Decision:** Removed the external reset pin (`rst_n`).
 - **Reasoning:** The PYNQ-Z2 has only 6 inputs (4 buttons, 2 switches), all of which are needed for the 6 movement controls of the raycaster. Instead of mapping a button to reset, the design now relies entirely on the internal power-on reset counter, ensuring the system resets correctly upon bitstream configuration.
+
+## Unused Files Excluded
+- **Decision:** Removed `raycaster_pynq_z2_top.sv` from `build.tcl`.
+- **Reasoning:** This file was a leftover wrapper from an earlier step of the port. Since `pynq_z2_top.sv` has been updated to instantiate the raycaster directly, `raycaster_pynq_z2_top.sv` is dead weight and was deliberately excluded from the build to avoid confusion.
