@@ -3,7 +3,7 @@
 module serializer #(
     parameter int unsigned W_DATA = 10
 ) (
-    input  var logic              clk,    // 250 MHz serial clock
+    input  var logic              clk,    // 125 MHz serial clock (DDR -> 250 Mb/s effective)
     input  var logic              pixel_clk, // 25 MHz pixel clock
     input  var logic              rst,
     input  var logic [W_DATA-1:0] data_i,
