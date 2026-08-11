@@ -12,7 +12,8 @@ module pynq_z2_top #(
     output var logic [2:0] tmds_data_n,
     output var logic       tmds_clk_p,
     output var logic       tmds_clk_n,
-    input  var logic [0:0] hdmi_out_hpd
+    input  var logic [0:0] hdmi_out_hpd,
+    output var logic       led0_o
 );
 
     // HPD is asserted by the monitor toward the source; this design only reads it and doesn't act on it yet.
@@ -95,6 +96,9 @@ module pynq_z2_top #(
     end
     
     assign rst = !pll_locked || (power_on_rst_cnt != '0);
+    
+    // Debug MMCM lock status
+    assign led0_o = pll_locked;
 
     // Input synchronization and debouncing (Buttons and Switches)
     logic [3:0] btn_sync_0, btn_sync_1, btn_deb;
