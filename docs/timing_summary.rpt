@@ -1,8 +1,8 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
-| Date         : Fri Aug  7 19:30:42 2026
-| Host         : Kaustubh running 64-bit major release  (build 9200)
+| Date         : Tue Aug 11 11:06:58 2026
+| Host         : Ryzen_Shine running 64-bit major release  (build 9200)
 | Command      : report_timing_summary -file ../docs/timing_summary.rpt
 | Design       : pynq_z2_top
 | Device       : 7z020-clg400
@@ -41,10 +41,9 @@ Timing Summary Report
 | ------------------
 ------------------------------------------------------------------------------------------------
 
-Rule       Severity  Description                                 Violations  
----------  --------  ------------------------------------------  ----------  
-SYNTH-6    Warning   Timing of a RAM block might be sub-optimal  2           
-TIMING-18  Warning   Missing input or output delay               6           
+Rule       Severity  Description                    Violations  
+---------  --------  -----------------------------  ----------  
+TIMING-18  Warning   Missing input or output delay  6           
 
 Note: This report is based on the most recent report_methodology run and may not be up-to-date. Run report_methodology on the current design for the latest report.
 
@@ -58,7 +57,7 @@ Table of Contents
 2. checking constant_clock (0)
 3. checking pulse_width_clock (0)
 4. checking unconstrained_internal_endpoints (0)
-5. checking no_input_delay (6)
+5. checking no_input_delay (0)
 6. checking no_output_delay (3)
 7. checking multiple_clock (0)
 8. checking generated_clocks (0)
@@ -89,9 +88,9 @@ Table of Contents
  There are 0 pins that are not constrained for maximum delay due to constant clock.
 
 
-5. checking no_input_delay (6)
+5. checking no_input_delay (0)
 ------------------------------
- There are 6 input ports with no input delay specified. (HIGH)
+ There are 0 input ports with no input delay specified.
 
  There are 0 input ports with no input delay but user has a false path constraint.
 
@@ -143,7 +142,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-     28.860        0.000                      0                 8981        0.032        0.000                      0                 8981        2.000        0.000                       0                  1620  
+     33.012        0.000                      0                  191        0.083        0.000                      0                  191        2.000        0.000                       0                   100  
 
 
 All user specified timing constraints are met.
@@ -171,7 +170,7 @@ Clock                WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endp
 -----                -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
 sys_clk_pin                                                                                                                                                        2.000        0.000                       0                     1  
   clk_125_unbuf                                                                                                                                                    5.845        0.000                       0                     8  
-  clk_25_unbuf        28.860        0.000                      0                 8981        0.032        0.000                      0                 8981       18.750        0.000                       0                  1608  
+  clk_25_unbuf        33.012        0.000                      0                  191        0.083        0.000                      0                  191       18.750        0.000                       0                    88  
   clkfbout                                                                                                                                                         5.845        0.000                       0                     3  
 
 
@@ -251,28 +250,28 @@ Max Period  n/a     MMCME2_ADV/CLKOUT0  n/a            213.360       8.000      
 From Clock:  clk_25_unbuf
   To Clock:  clk_25_unbuf
 
-Setup :            0  Failing Endpoints,  Worst Slack       28.860ns,  Total Violation        0.000ns
-Hold  :            0  Failing Endpoints,  Worst Slack        0.032ns,  Total Violation        0.000ns
+Setup :            0  Failing Endpoints,  Worst Slack       33.012ns,  Total Violation        0.000ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.083ns,  Total Violation        0.000ns
 PW    :            0  Failing Endpoints,  Worst Slack       18.750ns,  Total Violation        0.000ns
 ---------------------------------------------------------------------------------------------------
 
 
 Max Delay Paths
 --------------------------------------------------------------------------------------
-Slack (MET) :             28.860ns  (required time - arrival time)
-  Source:                 raycast_inst/render/column_calc/newton_inv/approx_next2/CLK
-                            (rising edge-triggered cell DSP48E1 clocked by clk_25_unbuf  {rise@0.000ns fall@20.000ns period=40.000ns})
-  Destination:            raycast_inst/render/column_calc/newton_inv/approx_mid_ff3/C[21]
-                            (rising edge-triggered cell DSP48E1 clocked by clk_25_unbuf  {rise@0.000ns fall@20.000ns period=40.000ns})
+Slack (MET) :             33.012ns  (required time - arrival time)
+  Source:                 dvi_top_inst/i_dvi_sync/pixel_x_o_reg[3]/C
+                            (rising edge-triggered cell FDRE clocked by clk_25_unbuf  {rise@0.000ns fall@20.000ns period=40.000ns})
+  Destination:            dvi_top_inst/green_encoder/cnt_reg[6]/D
+                            (rising edge-triggered cell FDRE clocked by clk_25_unbuf  {rise@0.000ns fall@20.000ns period=40.000ns})
   Path Group:             clk_25_unbuf
   Path Type:              Setup (Max at Slow Process Corner)
   Requirement:            40.000ns  (clk_25_unbuf rise@40.000ns - clk_25_unbuf rise@0.000ns)
-  Data Path Delay:        10.794ns  (logic 5.454ns (50.530%)  route 5.340ns (49.470%))
-  Logic Levels:           6  (CARRY4=2 LUT1=1 LUT5=1 LUT6=2)
-  Clock Path Skew:        -0.026ns (DCD - SCD + CPR)
-    Destination Clock Delay (DCD):    -1.601ns = ( 38.399 - 40.000 ) 
-    Source Clock Delay      (SCD):    -0.975ns
-    Clock Pessimism Removal (CPR):    0.600ns
+  Data Path Delay:        6.871ns  (logic 1.991ns (28.978%)  route 4.880ns (71.022%))
+  Logic Levels:           6  (CARRY4=2 LUT3=1 LUT5=2 LUT6=1)
+  Clock Path Skew:        -0.058ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    -1.322ns = ( 38.678 - 40.000 ) 
+    Source Clock Delay      (SCD):    -0.679ns
+    Clock Pessimism Removal (CPR):    0.584ns
   Clock Uncertainty:      0.088ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
     Total System Jitter     (TSJ):    0.071ns
     Discrete Jitter          (DJ):    0.161ns
@@ -290,27 +289,26 @@ Slack (MET) :             28.860ns  (required time - arrival time)
                                                      -7.759    -5.023 r  mmcme2_inst/CLKOUT1
                          net (fo=1, routed)           2.206    -2.817    clk_25_unbuf
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.101    -2.716 r  clk25_buf/O
-                         net (fo=1618, routed)        1.742    -0.975    raycast_inst/render/column_calc/newton_inv/pixel_clk
-    DSP48_X2Y37          DSP48E1                                      r  raycast_inst/render/column_calc/newton_inv/approx_next2/CLK
+                         net (fo=87, routed)          2.037    -0.679    dvi_top_inst/i_dvi_sync/pixel_clk
+    SLICE_X108Y123       FDRE                                         r  dvi_top_inst/i_dvi_sync/pixel_x_o_reg[3]/C
   -------------------------------------------------------------------    -------------------
-    DSP48_X2Y37          DSP48E1 (Prop_dsp48e1_CLK_P[9])
-                                                      4.009     3.034 f  raycast_inst/render/column_calc/newton_inv/approx_next2/P[9]
-                         net (fo=2, routed)           0.818     3.852    raycast_inst/render/column_calc/newton_inv/approx_next2_n_96
-    SLICE_X38Y92         LUT1 (Prop_lut1_I0_O)        0.124     3.976 r  raycast_inst/render/column_calc/newton_inv/approx_next1_carry_i_1/O
-                         net (fo=1, routed)           0.000     3.976    raycast_inst/render/column_calc/newton_inv/approx_next1_carry_i_1_n_0
-    SLICE_X38Y92         CARRY4 (Prop_carry4_S[1]_CO[3])
-                                                      0.533     4.509 r  raycast_inst/render/column_calc/newton_inv/approx_next1_carry/CO[3]
-                         net (fo=1, routed)           0.000     4.509    raycast_inst/render/column_calc/newton_inv/approx_next1_carry_n_0
-    SLICE_X38Y93         CARRY4 (Prop_carry4_CI_O[2])
-                                                      0.239     4.748 r  raycast_inst/render/column_calc/newton_inv/approx_next1_carry__0/O[2]
-                         net (fo=2, routed)           0.586     5.334    raycast_inst/render/column_calc/newton_inv/approx_next1[14]
-    SLICE_X41Y94         LUT6 (Prop_lut6_I0_O)        0.301     5.635 f  raycast_inst/render/column_calc/newton_inv/approx_mid_ff3_i_81/O
-                         net (fo=1, routed)           1.390     7.025    raycast_inst/render/column_calc/newton_inv/approx_mid_ff3_i_81_n_0
-    SLICE_X60Y96         LUT6 (Prop_lut6_I5_O)        0.124     7.149 f  raycast_inst/render/column_calc/newton_inv/approx_mid_ff3_i_50/O
-                         net (fo=1, routed)           1.088     8.237    raycast_inst/render/column_calc/newton_inv/approx_mid_ff3_i_50_n_0
-    SLICE_X52Y97         LUT5 (Prop_lut5_I4_O)        0.124     8.361 r  raycast_inst/render/column_calc/newton_inv/approx_mid_ff3_i_15/O
-                         net (fo=4, routed)           1.458     9.819    raycast_inst/render/column_calc/newton_inv/shift_amount_reg[0]_0[4]
-    DSP48_X2Y36          DSP48E1                                      r  raycast_inst/render/column_calc/newton_inv/approx_mid_ff3/C[21]
+    SLICE_X108Y123       FDRE (Prop_fdre_C_Q)         0.518    -0.161 f  dvi_top_inst/i_dvi_sync/pixel_x_o_reg[3]/Q
+                         net (fo=2, routed)           0.766     0.604    dvi_top_inst/i_dvi_sync/x[3]
+    SLICE_X109Y123       LUT5 (Prop_lut5_I0_O)        0.124     0.728 r  dvi_top_inst/i_dvi_sync/i___0_carry_i_7__0/O
+                         net (fo=1, routed)           0.590     1.319    dvi_top_inst/i_dvi_sync/i___0_carry_i_7__0_n_0
+    SLICE_X110Y123       LUT6 (Prop_lut6_I2_O)        0.124     1.443 r  dvi_top_inst/i_dvi_sync/i___0_carry_i_1__1/O
+                         net (fo=50, routed)          2.053     3.496    dvi_top_inst/i_dvi_sync/pixel_x_o_reg[6]_0
+    SLICE_X111Y129       LUT3 (Prop_lut3_I1_O)        0.124     3.620 r  dvi_top_inst/i_dvi_sync/i___0_carry_i_1__4/O
+                         net (fo=1, routed)           0.489     4.109    dvi_top_inst/green_encoder/cnt_reg[5]_1
+    SLICE_X109Y129       CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.580     4.689 r  dvi_top_inst/green_encoder/cnt_next0_inferred__0/i___0_carry/CO[3]
+                         net (fo=1, routed)           0.000     4.689    dvi_top_inst/green_encoder/cnt_next0_inferred__0/i___0_carry_n_0
+    SLICE_X109Y130       CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.222     4.911 r  dvi_top_inst/green_encoder/cnt_next0_inferred__0/i___0_carry__0/O[0]
+                         net (fo=1, routed)           0.981     5.892    dvi_top_inst/green_encoder/cnt_next0_inferred__0/i___0_carry__0_n_7
+    SLICE_X109Y131       LUT5 (Prop_lut5_I1_O)        0.299     6.191 r  dvi_top_inst/green_encoder/cnt[6]_i_1__0/O
+                         net (fo=1, routed)           0.000     6.191    dvi_top_inst/green_encoder/cnt[6]_i_1__0_n_0
+    SLICE_X109Y131       FDRE                                         r  dvi_top_inst/green_encoder/cnt_reg[6]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk_25_unbuf rise edge)
@@ -323,7 +321,118 @@ Slack (MET) :             28.860ns  (required time - arrival time)
                                                      -7.814    34.728 r  mmcme2_inst/CLKOUT1
                          net (fo=1, routed)           2.012    36.740    clk_25_unbuf
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    36.831 r  clk25_buf/O
-                         net (fo=1618, routed)        1.568    38.399    raycast_inst/render/column_calc/newton_inv/pixel_clk
-    DSP48_X2Y36          DSP48E1                                      r  raycast_inst/render/column_calc/newton_inv/approx_mid_ff3/CLK
-                         clock pessimism              0.600    38.999    
-                         clock uncertainty           -0.088    38.911    
+                         net (fo=87, routed)          1.847    38.678    dvi_top_inst/green_encoder/pixel_clk
+    SLICE_X109Y131       FDRE                                         r  dvi_top_inst/green_encoder/cnt_reg[6]/C
+                         clock pessimism              0.584    39.263    
+                         clock uncertainty           -0.088    39.175    
+    SLICE_X109Y131       FDRE (Setup_fdre_C_D)        0.029    39.204    dvi_top_inst/green_encoder/cnt_reg[6]
+  -------------------------------------------------------------------
+                         required time                         39.204    
+                         arrival time                          -6.191    
+  -------------------------------------------------------------------
+                         slack                                 33.012    
+
+
+
+
+
+Min Delay Paths
+--------------------------------------------------------------------------------------
+Slack (MET) :             0.083ns  (arrival time - required time)
+  Source:                 dvi_top_inst/delay/ring_buf_gen.ptr_reg[1]/C
+                            (rising edge-triggered cell FDRE clocked by clk_25_unbuf  {rise@0.000ns fall@20.000ns period=40.000ns})
+  Destination:            dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/SP/ADR1
+                            (rising edge-triggered cell RAMS32 clocked by clk_25_unbuf  {rise@0.000ns fall@20.000ns period=40.000ns})
+  Path Group:             clk_25_unbuf
+  Path Type:              Hold (Min at Fast Process Corner)
+  Requirement:            0.000ns  (clk_25_unbuf rise@0.000ns - clk_25_unbuf rise@0.000ns)
+  Data Path Delay:        0.405ns  (logic 0.141ns (34.802%)  route 0.264ns (65.198%))
+  Logic Levels:           0  
+  Clock Path Skew:        0.013ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    -0.762ns
+    Source Clock Delay      (SCD):    -0.526ns
+    Clock Pessimism Removal (CPR):    -0.249ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_25_unbuf rise edge)
+                                                      0.000     0.000 r  
+    H16                                               0.000     0.000 r  sysclk (IN)
+                         net (fo=0)                   0.000     0.000    sysclk
+    H16                  IBUF (Prop_ibuf_I_O)         0.219     0.219 r  sysclk_IBUF_inst/O
+                         net (fo=1, routed)           0.440     0.659    sysclk_IBUF
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -2.613    -1.954 r  mmcme2_inst/CLKOUT1
+                         net (fo=1, routed)           0.696    -1.257    clk_25_unbuf
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.026    -1.231 r  clk25_buf/O
+                         net (fo=87, routed)          0.705    -0.526    dvi_top_inst/delay/pixel_clk
+    SLICE_X113Y124       FDRE                                         r  dvi_top_inst/delay/ring_buf_gen.ptr_reg[1]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X113Y124       FDRE (Prop_fdre_C_Q)         0.141    -0.385 r  dvi_top_inst/delay/ring_buf_gen.ptr_reg[1]/Q
+                         net (fo=5, routed)           0.264    -0.121    dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/A1
+    SLICE_X112Y124       RAMS32                                       r  dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/SP/ADR1
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_25_unbuf rise edge)
+                                                      0.000     0.000 r  
+    H16                                               0.000     0.000 r  sysclk (IN)
+                         net (fo=0)                   0.000     0.000    sysclk
+    H16                  IBUF (Prop_ibuf_I_O)         0.406     0.406 r  sysclk_IBUF_inst/O
+                         net (fo=1, routed)           0.480     0.886    sysclk_IBUF
+    MMCME2_ADV_X1Y2      MMCME2_ADV (Prop_mmcme2_adv_CLKIN1_CLKOUT1)
+                                                     -3.407    -2.521 r  mmcme2_inst/CLKOUT1
+                         net (fo=1, routed)           0.752    -1.769    clk_25_unbuf
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.029    -1.740 r  clk25_buf/O
+                         net (fo=87, routed)          0.978    -0.762    dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/WCLK
+    SLICE_X112Y124       RAMS32                                       r  dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/SP/CLK
+                         clock pessimism              0.249    -0.513    
+    SLICE_X112Y124       RAMS32 (Hold_rams32_CLK_ADR1)
+                                                      0.309    -0.204    dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/SP
+  -------------------------------------------------------------------
+                         required time                          0.204    
+                         arrival time                          -0.121    
+  -------------------------------------------------------------------
+                         slack                                  0.083    
+
+
+
+
+
+Pulse Width Checks
+--------------------------------------------------------------------------------------
+Clock Name:         clk_25_unbuf
+Waveform(ns):       { 0.000 20.000 }
+Period(ns):         40.000
+Sources:            { mmcme2_inst/CLKOUT1 }
+
+Check Type        Corner  Lib Pin             Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location         Pin
+Min Period        n/a     BUFG/I              n/a            2.155         40.000      37.845     BUFGCTRL_X0Y16   clk25_buf/I
+Max Period        n/a     MMCME2_ADV/CLKOUT1  n/a            213.360       40.000      173.360    MMCME2_ADV_X1Y2  mmcme2_inst/CLKOUT1
+Low Pulse Width   Slow    RAMS32/CLK          n/a            1.250         20.000      18.750     SLICE_X112Y124   dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/SP/CLK
+High Pulse Width  Slow    RAMS32/CLK          n/a            1.250         20.000      18.750     SLICE_X112Y124   dvi_top_inst/delay/ring_buf_gen.mem_reg_0_7_0_0/SP/CLK
+
+
+
+---------------------------------------------------------------------------------------------------
+From Clock:  clkfbout
+  To Clock:  clkfbout
+
+Setup :           NA  Failing Endpoints,  Worst Slack           NA  ,  Total Violation           NA
+Hold  :           NA  Failing Endpoints,  Worst Slack           NA  ,  Total Violation           NA
+PW    :            0  Failing Endpoints,  Worst Slack        5.845ns,  Total Violation        0.000ns
+---------------------------------------------------------------------------------------------------
+
+
+Pulse Width Checks
+--------------------------------------------------------------------------------------
+Clock Name:         clkfbout
+Waveform(ns):       { 0.000 4.000 }
+Period(ns):         8.000
+Sources:            { mmcme2_inst/CLKFBOUT }
+
+Check Type  Corner  Lib Pin             Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location         Pin
+Min Period  n/a     BUFG/I              n/a            2.155         8.000       5.845      BUFGCTRL_X0Y18   clkf_buf/I
+Max Period  n/a     MMCME2_ADV/CLKFBIN  n/a            100.000       8.000       92.000     MMCME2_ADV_X1Y2  mmcme2_inst/CLKFBIN
+
+
+
