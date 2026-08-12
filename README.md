@@ -1,5 +1,12 @@
 # Hardware Raycaster (PYNQ-Z2 Port)
 
+[![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)](https://github.com/OpenArch-VLSI/hardware-raycaster-pynq)
+[![Platform](https://img.shields.io/badge/Platform-Xilinx%20Zynq--7000-blue?style=flat-square)](https://www.xilinx.com/products/silicon-devices/soc/zynq-7000.html)
+[![Board](https://img.shields.io/badge/Board-PYNQ--Z2-orange?style=flat-square)](http://www.pynq.io/board.html)
+[![Language](https://img.shields.io/badge/Language-SystemVerilog-blueviolet?style=flat-square)](https://en.wikipedia.org/wiki/SystemVerilog)
+[![Toolchain](https://img.shields.io/badge/Toolchain-Vivado-red?style=flat-square)](https://www.xilinx.com/products/design-tools/vivado.html)
+[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
+
 This is a port of m-byte918's [hardware_raycast](https://github.com/m-byte918/hardware_raycast) project to the Digilent/TUL PYNQ-Z2 (Xilinx Zynq-7020) board. It's a fully hardware-accelerated 3D raycasting engine (like Wolfenstein 3D) running directly on the FPGA logic, no soft-core processor needed.
 
 The original project was written for Gowin FPGAs. I've ported this over to Xilinx 7-series by replacing the vendor-specific IPs with native Xilinx primitives. 
