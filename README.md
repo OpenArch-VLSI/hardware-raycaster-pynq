@@ -48,7 +48,3 @@ Both bitstreams have simulated correctly and passed implementation with clean ti
 
 ### Documentation
 If you're curious about how this was put together, check out the [Implementation Guide](docs/implementation_guide.md) and [Development Notes](docs/porting_notes.md).
-
-### Credits
-Huge thanks to [m-byte918](https://github.com/m-byte918) for creating the original hardware raycaster!
-
