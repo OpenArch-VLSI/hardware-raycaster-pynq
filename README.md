@@ -1,4 +1,6 @@
-# Hardware Raycaster (PYNQ-Z2 Port)
+<div align="center">
+
+# Hardware Raycaster
 
 [![Status](https://img.shields.io/badge/Status-Active-success?style=flat-square)](https://github.com/OpenArch-VLSI/hardware-raycaster-pynq)
 [![Platform](https://img.shields.io/badge/Platform-Xilinx%20Zynq--7000-blue?style=flat-square)](https://www.xilinx.com/products/silicon-devices/soc/zynq-7000.html)
@@ -7,14 +9,14 @@
 [![Toolchain](https://img.shields.io/badge/Toolchain-Vivado-red?style=flat-square)](https://www.xilinx.com/products/design-tools/vivado.html)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
-This is a port of m-byte918's [hardware_raycast](https://github.com/m-byte918/hardware_raycast) project to the Digilent/TUL PYNQ-Z2 (Xilinx Zynq-7020) board. It's a fully hardware-accelerated 3D raycasting engine (like Wolfenstein 3D) running directly on the FPGA logic, no soft-core processor needed.
+</div>
 
-The original project was written for Gowin FPGAs. I've ported this over to Xilinx 7-series by replacing the vendor-specific IPs with native Xilinx primitives. 
+This is a fully hardware-accelerated 3D raycasting engine (like Wolfenstein 3D) running directly on the FPGA logic of the Digilent/TUL PYNQ-Z2 (Xilinx Zynq-7020) board, no soft-core processor needed.
 
-### What's Changed
-* Swapped out the Gowin PLLs and serializers for Xilinx `MMCME2_ADV`, `OBUFDS`, and `OSERDESE2` cascades for the HDMI TMDS output.
-* Added a dual-mode setup in the top module (`pynq_z2_top.sv`). You can now switch between the full raycaster engine and a simple Color Bar test pattern using the `TEST_PATTERN_MODE` parameter.
-* Moved completely away from tracking Vivado GUI `.xpr` files. The project is now entirely script-based using Tcl.
+### Architecture Highlights
+* Built using native Xilinx primitives like `MMCME2_ADV`, `OBUFDS`, and `OSERDESE2` cascades for the HDMI TMDS output.
+* Features a dual-mode setup in the top module (`pynq_z2_top.sv`). You can switch between the full raycaster engine and a simple Color Bar test pattern using the `TEST_PATTERN_MODE` parameter.
+* No Vivado GUI `.xpr` files to deal with! The project is entirely script-based using Tcl.
 * Fully constrained for the PYNQ-Z2's 125 MHz oscillator, buttons, switches, and HDMI TX.
 
 ### Resource Utilization
@@ -45,7 +47,7 @@ Power up your PYNQ-Z2, connect a monitor to the HDMI TX port, and use the MicroU
 Both bitstreams have simulated correctly and passed implementation with clean timing. Physical testing is still ongoing, so let me know if you run into issues!
 
 ### Documentation
-If you're curious about how the port was done, check out the [Implementation Guide](docs/implementation_guide.md) and [Porting Notes](docs/porting_notes.md).
+If you're curious about how this was put together, check out the [Implementation Guide](docs/implementation_guide.md) and [Development Notes](docs/porting_notes.md).
 
 ### Credits
 Huge thanks to [m-byte918](https://github.com/m-byte918) for creating the original hardware raycaster!
