@@ -104,6 +104,13 @@ module pynq_z2_top #(
     logic [3:0] btn_sync_0, btn_sync_1, btn_deb;
     logic [1:0] sw_sync_0,  sw_sync_1,  sw_deb;
     logic [15:0] debounce_cnt;
+    // Keyboard bits from the PS AXI GPIO. Declared here, before first use
+    // in the synchronizer below (was previously declared after its use).
+    logic [8:0] axi_gpio_keys;
+    // 2-FF synchronizer for the PS/AXI-domain keyboard bits, mirroring the
+    // treatment already given to the physical btn_i/sw_i inputs, since
+    // axi_gpio_keys is asynchronous to pixel_clk.
+    logic [8:0] axi_gpio_keys_sync0, axi_gpio_keys_sync1;
     always_ff @(posedge pixel_clk) begin
         if (rst) begin
             btn_sync_0 <= '0;
@@ -113,6 +120,8 @@ module pynq_z2_top #(
             sw_sync_1  <= '0;
             sw_deb     <= '0;
             debounce_cnt <= '0;
+            axi_gpio_keys_sync0 <= '0;
+            axi_gpio_keys_sync1 <= '0;
         end else begin
             btn_sync_0 <= btn_i;
             btn_sync_1 <= btn_sync_0;
@@ -123,6 +132,8 @@ module pynq_z2_top #(
                 btn_deb <= btn_sync_1;
                 sw_deb  <= sw_sync_1;
             end
+            axi_gpio_keys_sync0 <= axi_gpio_keys;
+            axi_gpio_keys_sync1 <= axi_gpio_keys_sync0;
         end
     end
 
@@ -150,17 +161,28 @@ module pynq_z2_top #(
         end
     end
 
+    // PS Subsystem and Keyboard Input
+    ps_subsys_wrapper ps_subsys_inst (
+        .ps_keys_o (axi_gpio_keys)
+    );
+
     // Raycast logic
     logic [7:0] rc_red, rc_green, rc_blue;
-    raycast_top raycast_inst (
+    raycast_top #(
+        .MOVEMENT_SPEED (0.05),  // about 30% faster than 0.04 (forward, backward, strafe)
+        .ROTATION_SPEED (0.04)   // 0.04 rad/frame (about 136 deg/s); smooth, every frame
+    ) raycast_inst (
         .px_clk             (pixel_clk),
         .rst                (rst),
-        .key_forward_i      (btn_deb[0]),
-        .key_backward_i     (btn_deb[1]),
-        .key_left_i         (sw_deb[0]),
-        .key_right_i        (sw_deb[1]),
-        .key_rotate_left_i  (btn_deb[2]),
-        .key_rotate_right_i (btn_deb[3]),
+        .key_forward_i      (btn_deb[0] | axi_gpio_keys_sync1[0]),
+        .key_backward_i     (btn_deb[1] | axi_gpio_keys_sync1[1]),
+        .key_left_i         (sw_deb[0] | axi_gpio_keys_sync1[6]),   // SW0 or controller L1
+        .key_right_i        (sw_deb[1] | axi_gpio_keys_sync1[7]),   // SW1 or controller R1
+        .key_view_i         (axi_gpio_keys_sync1[5]),
+        .key_c_i            (axi_gpio_keys_sync1[8]),
+        .key_sprint_i       (axi_gpio_keys_sync1[4]),
+        .key_rotate_left_i  (btn_deb[2] | axi_gpio_keys_sync1[2]),
+        .key_rotate_right_i (btn_deb[3] | axi_gpio_keys_sync1[3]),
         .px_x_i             (x),
         .px_y_i             (y),
         .in_range_i         (in_range),
