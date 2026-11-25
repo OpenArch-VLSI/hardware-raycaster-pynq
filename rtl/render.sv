@@ -24,6 +24,8 @@ module render
     output var logic [W_COLOR-1:0]   red_o,
     output var logic [W_COLOR-1:0]   green_o,
     output var logic [W_COLOR-1:0]   blue_o,
+    output var logic                 sky_o,      // 1 where the pixel is open ceiling
+    output var logic                 floor_o,    // 1 where the pixel is open ground
 
     // Map coordinates to check for a wall
     output var logic [POS_W_INT-1:0] lookup_map_x_o,
@@ -451,6 +453,10 @@ end
 always_ff @(posedge clk)
     if (valids[4]) begin
         { red_o, green_o, blue_o } <= color_next;
+        // Open ceiling: above the horizon and no wall in this column
+        sky_o                      <= !in_texture_p4 && bg_top_p4;
+        // Open ground: below the horizon and no wall in this column
+        floor_o                    <= !in_texture_p4 && !bg_top_p4;
     end
 
 endmodule
