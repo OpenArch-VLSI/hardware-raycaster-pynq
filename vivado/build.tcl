@@ -3,6 +3,23 @@ set proj_name "hardware-raycaster-pynq"
 set proj_dir "./project"
 
 create_project $proj_name $proj_dir -part $part_num -force
+set_property board_part tul.com.tw:pynq-z2:part0:1.0 [current_project]
+
+# Create PS block design
+create_bd_design "ps_subsys"
+create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7:5.5 processing_system7_0
+apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_external "FIXED_IO, DDR" apply_board_preset "1" Master "Enable" Slave "Disable" }  [get_bd_cells processing_system7_0]
+
+create_bd_cell -type ip -vlnv xilinx.com:ip:axi_gpio:2.0 axi_gpio_0
+set_property -dict [list CONFIG.C_GPIO_WIDTH {9} CONFIG.C_ALL_OUTPUTS {1}] [get_bd_cells axi_gpio_0]
+apply_bd_automation -rule xilinx.com:bd_rule:axi4 -config { Clk_master {Auto} Clk_slave {Auto} Clk_xbar {Auto} Master {/processing_system7_0/M_AXI_GP0} Slave {/axi_gpio_0/S_AXI} ddr_cas_latency {8} intc_ip {New AXI Interconnect} master_apm {0}}  [get_bd_intf_pins axi_gpio_0/S_AXI]
+
+create_bd_port -dir O -from 8 -to 0 ps_keys_o
+connect_bd_net [get_bd_pins /axi_gpio_0/gpio_io_o] [get_bd_ports ps_keys_o]
+
+save_bd_design
+set wrapper_path [make_wrapper -files [get_files -norecurse ps_subsys.bd] -top]
+add_files -norecurse -force $wrapper_path
 
 # Add RTL sources
 add_files ../rtl/include/dvi_pkg.svh
@@ -26,9 +43,17 @@ add_files ../rtl/newton_inv.sv
 add_files ../rtl/column_calc.sv
 add_files ../rtl/position.sv
 add_files ../rtl/rotation.sv
+add_files ../rtl/view_heading.sv
+add_files ../rtl/sky_renderer.sv
+add_files ../rtl/floor_renderer.sv
+add_files ../rtl/debug_overlay.sv
 add_files ../rtl/memfiles/map.mem
 add_files ../rtl/memfiles/textures.mem
 add_files ../rtl/memfiles/recode_lut.mem
+add_files ../rtl/memfiles/floor_grass.mem
+add_files ../rtl/memfiles/mm_tex8.mem
+add_files ../rtl/memfiles/sprite_frames.mem
+add_files ../rtl/memfiles/sprite_pal.mem
 set_property include_dirs {../rtl/memfiles} [current_fileset]
 # Add constraints
 add_files -fileset constrs_1 ../constraints/pynq-z2.xdc
@@ -65,5 +90,8 @@ wait_on_run impl_1
 open_run impl_1
 report_utilization -file ../docs/utilization.rpt
 report_timing_summary -file ../docs/timing_summary.rpt
+
+# Export XSA
+write_hw_platform -fixed -include_bit -force ../hardware-raycaster-pynq.xsa
 
 puts "Build completed successfully!"
