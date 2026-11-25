@@ -188,9 +188,9 @@ set_property -dict { PACKAGE_PIN L19 IOSTANDARD LVCMOS33 } [get_ports { btn_i[3]
 
 **a. Port grep from synthesis log:**
 ```
-vivado\project\hardware-raycaster-pynq.runs\synth_1\runme.log:51:CRITICAL WARNING: [Synth 8-4445] could not open $readmem data file 'memfiles/map.mem'; please make sure the file is added to project and has read permission, ignoring [C:/Users/nayak/hardware-raycaster-pynq/rtl/raycast_top.sv:95]
-vivado\project\hardware-raycaster-pynq.runs\synth_1\runme.log:53:CRITICAL WARNING: [Synth 8-4445] could not open $readmem data file 'memfiles/textures.mem'; please make sure the file is added to project and has read permission, ignoring [C:/Users/nayak/hardware-raycaster-pynq/rtl/render.sv:202]
-vivado\project\hardware-raycaster-pynq.runs\synth_1\runme.log:54:CRITICAL WARNING: [Synth 8-4445] could not open $readmem data file 'memfiles/recode_lut.mem'; please make sure the file is added to project and has read permission, ignoring [C:/Users/nayak/hardware-raycaster-pynq/rtl/render.sv:203]
+vivado\project\hardware-raycaster-pynq.runs\synth_1\runme.log:51:CRITICAL WARNING: [Synth 8-4445] could not open $readmem data file 'memfiles/map.mem'; please make sure the file is added to project and has read permission, ignoring [rtl/raycast_top.sv:95]
+vivado\project\hardware-raycaster-pynq.runs\synth_1\runme.log:53:CRITICAL WARNING: [Synth 8-4445] could not open $readmem data file 'memfiles/textures.mem'; please make sure the file is added to project and has read permission, ignoring [rtl/render.sv:202]
+vivado\project\hardware-raycaster-pynq.runs\synth_1\runme.log:54:CRITICAL WARNING: [Synth 8-4445] could not open $readmem data file 'memfiles/recode_lut.mem'; please make sure the file is added to project and has read permission, ignoring [rtl/render.sv:203]
 vivado\project\hardware-raycaster-pynq.runs\synth_1\runme.log:75:23 Infos, 0 Warnings, 3 Critical Warnings and 6 Errors encountered.
 ```
 *(Also encountered but technically not matching `unresolved` due to my grep regex string missing it: `ERROR: [Synth 8-660] unable to resolve 'ext_pos_fixp_t'`)*
@@ -206,7 +206,7 @@ docs\timing_summary.rpt:182:From Clock    To Clock          WNS(ns)      TNS(ns)
 **c. Bitstream stat check:**
 ```
 Get-Item : Cannot find path 
-'C:\Users\nayak\hardware-raycaster-pynq\vivado\project\hardware-raycaster-pynq.runs\impl_1\raycaster_pynq_z2_top.bit' 
+'vivado\project\hardware-raycaster-pynq.runs\impl_1\raycaster_pynq_z2_top.bit' 
 because it does not exist.
 ```
 
