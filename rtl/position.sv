@@ -15,6 +15,7 @@ module position
     input  var logic                 key_backward_i,
     input  var logic                 key_left_i,
     input  var logic                 key_right_i,
+    input  var logic                 key_sprint_i,
 
     input  var logic                 update_start_i,
     output var logic                 update_done_o,
@@ -75,6 +76,17 @@ pos_fixp_t    new_pos;
 ray_fixp_t    step_next;
 ray_fixp_t    step_ff;
 
+// Half of one position LSB, used to round the step instead of truncating it.
+// Without this, forward moves came out shorter than backward moves.
+localparam real    POS_LSB      = 1.0 / (2.0 ** POS_W_FRAC);
+localparam ray_fixp_t HALF_POS_LSB = `REAL_TO_FIXP(0.5 * POS_LSB, ray_fixp_t);
+ray_fixp_t    step_rnd;
+
+// Walking and sprinting step sizes. Sprint only applies to forward movement.
+localparam ray_fixp_t SPEED_WALK   = `REAL_TO_FIXP(MOVEMENT_SPEED, ray_fixp_t);
+localparam ray_fixp_t SPEED_SPRINT = `REAL_TO_FIXP(2.0 * MOVEMENT_SPEED, ray_fixp_t);
+ray_fixp_t    speed_now;
+
 logic         update_done;
 logic         update_enable;
 logic         calc_done;
@@ -88,6 +100,8 @@ cntrl_state_t cntrl_next_state;
 
 calc_state_t  calc_state;
 calc_state_t  calc_next_state;
+
+assign speed_now = (key_sprint_i && (cntrl_state == ST_FORWARD)) ? SPEED_SPRINT : SPEED_WALK;
 
 // ----------------------------------------------------------------------------
 // Global control
@@ -191,7 +205,7 @@ always_comb begin
     else if (calc_state == ST_SCALE_DIR)
         step_next = `FIXP_MULT(
             step_ff,
-            `REAL_TO_FIXP(MOVEMENT_SPEED, ray_fixp_t),
+            speed_now,
             ray_fixp_t
         );
 end
@@ -199,12 +213,14 @@ end
 always_ff @(posedge clk)
     step_ff <= step_next;
 
+assign step_rnd = step_ff + HALF_POS_LSB;
+
 always_ff @(posedge clk)
     if (calc_state == ST_CALC_POS)
         if (axis_state == ST_POS_X)
-            new_pos <= pos_x_o + `FIXP_CAST(step_ff, pos_fixp_t);
+            new_pos <= pos_x_o + `FIXP_CAST(step_rnd, pos_fixp_t);
         else
-            new_pos <= pos_y_o + `FIXP_CAST(step_ff, pos_fixp_t);
+            new_pos <= pos_y_o + `FIXP_CAST(step_rnd, pos_fixp_t);
 
 always_comb begin
     if (axis_state == ST_POS_X) begin
