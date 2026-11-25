@@ -16,6 +16,7 @@ module controls
     input  var logic                 key_backward_i,
     input  var logic                 key_left_i,
     input  var logic                 key_right_i,
+    input  var logic                 key_sprint_i,
     input  var logic                 key_rotate_left_i,
     input  var logic                 key_rotate_right_i,
 
@@ -39,6 +40,21 @@ module controls
 
 logic pos_done;
 
+// Rotation is applied once every ROT_DIV frames. The turn rate is the rotation
+// step divided by ROT_DIV. A small per-step angle is not used because the 10-bit
+// sine and cosine cannot keep the direction length constant at small angles.
+localparam int unsigned ROT_DIV = 1;
+logic [$clog2(ROT_DIV)-1:0] rot_cnt;
+logic                       rot_start;
+
+always_ff @(posedge clk)
+    if (rst)
+        rot_cnt <= '0;
+    else if (pos_done)
+        rot_cnt <= (rot_cnt == ROT_DIV - 1) ? '0 : rot_cnt + 1'b1;
+
+assign rot_start = pos_done && (rot_cnt == '0);
+
 position #(
     .MOVEMENT_SPEED (MOVEMENT_SPEED)
 ) position (
@@ -49,6 +65,7 @@ position #(
     .key_backward_i (key_backward_i),
     .key_left_i     (key_left_i    ),
     .key_right_i    (key_right_i   ),
+    .key_sprint_i  (key_sprint_i  ),
 
     .update_start_i (update_start_i),
     .update_done_o  (pos_done      ),
@@ -72,7 +89,7 @@ rotation #(
     .key_rotate_left_i  (key_rotate_left_i ),
     .key_rotate_right_i (key_rotate_right_i),
 
-    .update_start_i     (pos_done          ),
+    .update_start_i     (rot_start         ),
 
     .dir_x_o            (dir_x_o           ),
     .dir_y_o            (dir_y_o           ),
