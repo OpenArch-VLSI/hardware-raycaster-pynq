@@ -1,32 +1,23 @@
-# Porting Notes: Tang Primer 20K to PYNQ-Z2
+# Porting Notes — Tang Primer 20K to PYNQ-Z2
 
-This document details the decisions made while porting the `hardware_raycast` project to the PYNQ-Z2 board.
+## Clock generation and reset
 
-## Clocking
-- **Decision:** Used `MMCME2_ADV` to multiply the 125 MHz reference clock up to 1000 MHz, then divided it down to 125 MHz (Serial TMDS Clock) and 25 MHz (Pixel Clock).
-  *(Note: An earlier version of this document incorrectly specified 250 MHz for the serial clock. This was a bug; the OSERDESE2 in DDR mode with DATA_WIDTH=10 requires a 5x clock ratio (125 MHz), not 10x).*
-- **Reasoning:** 640x480 standard VGA timing uses a 25.175 MHz pixel clock. Synthesizing exactly 25.175 MHz from 125 MHz requires complex fractional PLL settings which can introduce jitter and limit performance. A 25.0 MHz pixel clock results in a ~59.5 Hz refresh rate, which is within the tolerance of virtually all modern HDMI/DVI monitors.
-- **Alternatives Considered:** Fractional multipliers (`CLKFBOUT_MULT_F = 37.8`) were considered but `OSERDESE2` high-speed clocks are better generated with integer divides where possible, and 25.0 MHz is a safe and reliable approximation.
+The PYNQ-Z2 port uses the 7-series `MMCME2_ADV` clock manager in place of the original PLL. The board target is `xc7z020clg400-1`. With a 125 MHz input, input divide of 1 and feedback multiplier of 8, the internal clock is 1 GHz. Output divides of 8 and 40 supply the 125 MHz serial and 25 MHz pixel clocks. Separate `BUFG` instances buffer these outputs and the feedback path.
 
-## Serializer
-- **Decision:** Implemented a 10:1 Master/Slave cascaded `OSERDESE2` structure in DDR mode (5:1 DDR).
-- **Reasoning:** The 7-series `OSERDESE2` primitive only supports up to 8:1 serialization. To achieve the 10:1 serialization required for TMDS (10 bits per pixel), two `OSERDESE2` instances must be cascaded. This structure was adapted from Digilent's BSD-3 `rgb2dvi` reference design.
-- **Data ordering:** `OSERDESE2` sends `D1` first. TMDS requires the LSB to be sent first. A `generate` loop maps `data_i[0]` to the first transmitted bit (`D1` of Slave, via `pDataOut_q[14]`, based on the cascading).
+The board wrapper derives reset from the lock signal and an eight-bit power-on counter. The counter starts at 255 and counts down on locked pixel clocks. LED0 exposes lock directly. The four buttons remain available for movement.
 
-## HDMI Output Pins & HPD
-- **Decision:** Replaced the Gowin `TLVDS_OBUF` with Xilinx `OBUFDS` for the differential TMDS data and clock signals.
-- **Decision:** Changed the HDMI HPD (Hot Plug Detect) pin (R19) to be an input only, without driving it.
-- **Reasoning:** As stated in the TUL PYNQ-Z2 Reference Manual v1.1, Table 7, the HPD pin on the HDMI OUT connector is an input to the FPGA (driven by the monitor). An earlier version of this document mistakenly stated we should drive this pin to 1'b1, which caused a "driven by constant" warning and violated the board's electrical specification.
+## Serializer and differential outputs
 
-## Buttons and Switches
-- **Decision:** Mapped the 4 buttons and 2 switches on the PYNQ-Z2 to the movement controls (strafe mapped to switches SW0/SW1).
-- **Reasoning:** The original Gowin design used active-low buttons (`keys_inv_i`). The PYNQ-Z2 uses active-high buttons and switches. Therefore, the `~` inversion was removed in `pynq_z2_top.sv`.
-- **Note:** SW0 and SW1 on the PYNQ-Z2 are latching/slide switches, not momentary buttons. Activating a switch produces continuous strafe in that direction until it is manually toggled back. This is a different interaction model from the momentary buttons used for forward/backward/rotate, but it is a deliberate trade-off given the limited number of buttons on the board.
+Each colour lane uses a master and slave `OSERDESE2` in 10-bit DDR mode. The pixel clock loads a symbol and five serial clock periods carry its ten bits. Bit 0 maps to master D1, bits 1 through 7 to master D2 through D8, and bits 8 and 9 to slave D3 and D4.
 
-## Reset Strategy
-- **Decision:** Removed the external reset pin (`rst_n`).
-- **Reasoning:** The PYNQ-Z2 has only 6 inputs (4 buttons, 2 switches), all of which are needed for the 6 movement controls of the raycaster. Instead of mapping a button to reset, the design now relies entirely on the internal power-on reset counter, ensuring the system resets correctly upon bitstream configuration.
+The port replaces the Gowin `TLVDS_OBUF` with `OBUFDS` configured for `TMDS_33`. Three differential pairs carry data and a fourth forwards the pixel clock. The hot-plug pin on R19 is an input. The transmitter runs from its timing counters independently of that pin.
 
-## Unused Files Excluded
-- **Decision:** Removed `raycaster_pynq_z2_top.sv` from `build.tcl`.
-- **Reasoning:** This file was a leftover wrapper from an earlier step of the port. Since `pynq_z2_top.sv` has been updated to instantiate the raycaster directly, `raycaster_pynq_z2_top.sv` is dead weight and was deliberately excluded from the build to avoid confusion.
+## Inputs and processing system
+
+The processing system writes nine active-high control bits through an output-only AXI GPIO. The board wrapper uses two pixel-clock registers for the GPIO bits and two for each physical input. A 16-bit counter samples the synchronized buttons and switches every 65,536 pixel clocks. Corresponding movement bits are ORed together.
+
+BTN0 and BTN1 move forward and backward. BTN2 and BTN3 turn. SW0 and SW1 strafe. The software word also carries forward sprint, a third-person toggle and a front-view orbit toggle. Position, rotation and rendering all run on the pixel clock.
+
+## Video modes
+
+The same board wrapper and PS block design serve both modes. The default selects the raycaster RGB output. Setting `TEST_PATTERN_MODE=1` selects red, green and blue bars before the DVI transmitter. The game uses a six-clock pixel path with parallel sky, floor, sprite, mini-map and debug paths. Both modes use the 640 × 480 raster with 800 × 525 total timing.
