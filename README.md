@@ -365,17 +365,6 @@ Once complete, collect the two matching build artifacts (they **must** come from
 
 ---
 
-## Team & Acknowledgements
-
-Developed in the **Department of Electronics and Telecommunication Engineering**, **B.M.S. College of Engineering, Bengaluru**, under the guidance of **Dr. Balachandra K** (Professor & HOD, Dept. of ETE):
-
-- **D S Srijith**
-- **Hemanth V Nayaka**
-- **Kaustubh**
-- **Raunit Kapoor**
-
----
-
 ## License
 
 This project is licensed under the **Apache License 2.0** - see the [LICENSE](LICENSE) file for details.
