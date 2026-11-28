@@ -1,28 +1,50 @@
 # Rendering Pipeline
 
-The rendering pipeline translates camera coordinates and map layout into the final RGB colors output to the display. It operates in two main phases: a per-column calculation phase that finds wall intersections, and a per-pixel evaluation phase that maps textures and draws the screen.
+A wall ray supplies one column's worth of data. Six pixel-clock stages turn that data into individual wall pixels. Floor, sky and overlays follow parallel paths so their results meet at the same screen coordinate.
 
-## Phase 1: Column Calculation (`column_calc.sv`)
-Because raycasting calculates horizontal slices, the expensive mathematical operations only need to happen once per vertical column of pixels on the screen, rather than for every single pixel.
+## Column calculation
 
-1. **Ray Projection**: Calculates the ray's initial angle based on the screen's X coordinate and the camera's FOV plane.
-2. **Delta Distance Calculation**: Uses the `newton_inv` module to calculate the reciprocal of the ray direction vectors. This gives the ray distance between consecutive X and Y map grid lines.
-3. **DDA Execution**: The `dda` module iteratively steps through the map grid (`map_x`, `map_y`) along the ray vector. After each step, it checks `texture_i` from the Map ROM to see if it hit a wall.
-4. **Distance and Height**: Once a wall is hit, it calculates the perpendicular distance to the camera plane (to avoid fisheye distortion). This distance is inverted (again via `newton_inv`) and scaled by the frame height to determine the visual height of the wall slice on the screen.
-5. **Texture Parameters**: Calculates the specific X-coordinate of the texture to display (`tex_x`), the vertical step size through the texture per screen pixel (`tex_step`), and notes which side of the wall was hit for shading (`tex_shade`).
+1. At frame start, `render` swaps column banks and starts `column_calc`. The calculator captures a column number and the selected camera position, direction and plane. It forms a ray by adding a scaled camera-plane vector to the view direction.
+2. `newton_inv` computes reciprocal direction magnitudes for the X and Y grid spacings. `column_calc` combines these with the distances to the first grid boundaries.
+3. `dda` steps to the nearer grid boundary, allowing a clock for the map read. A nonzero cell ends traversal and identifies the wall. The hit side determines shading.
+4. `column_calc` subtracts the last grid step from the accumulated distance. Its reciprocal sets the projected height. A companion state machine obtains the vertical texture step and horizontal texel coordinate and mirrors the coordinate for the appropriate wall face.
+5. Each completed ray writes one record into one of two 640-column banks. The pixel path reads the opposite bank. The next column starts after the current one finishes.
 
-These calculated properties are written into a double-buffered dual-port RAM (`frame_buffer` in `render.sv`), ensuring the pixel pipeline never stalls waiting for ray calculations.
+## Six-stage wall path
 
-## Phase 2: Per-Pixel Pipeline (`render.sv`)
-The actual screen drawing happens in a fully pipelined, 6-stage architecture that processes one pixel per clock cycle (`pixel_clk`), tracking the current screen coordinates (`px_x_i`, `px_y_i`).
+| RTL stage | Result after the input coordinate | Operation |
+| --- | --- | --- |
+| 0 | 1 clock | Read the active column record and register the screen row. |
+| 1 | 2 clocks | Centre the wall slice around row 240, test its bounds and calculate vertical alignment and zoom. |
+| 2 | 3 clocks | Scale the alignment by the texture step and clamp the wall texture row to 31. |
+| 3 | 4 clocks | Read the four-bit colour code from the selected 32 × 32 wall texture. |
+| 4 | 5 clocks | Use the texture number and code to read the 24-bit wall palette. |
+| 5 | 6 clocks | Shade a Y-side hit by halving the colour channels. Register RGB and masks for open sky and open floor. |
 
-| Stage | Latency | Operation Details |
-| :---: | :---: | :--- |
-| **Stage 0** | 1 clock | **Buffer Fetch**: Reads the pre-calculated column properties (`tex_height`, `texture`, `tex_shade`, `tex_x`, `tex_step`) from the `frame_buffer` for the current horizontal pixel `px_x_i`. It caches `px_y_i`. |
-| **Stage 1** | 1 clock | **Vertical Bounds**: Calculates `tex_start` and `tex_end` to determine if the current `px_y_i` falls within the background (ceiling/floor) or the textured wall. Calculates the fractional zoom offset for scaling the texture. |
-| **Stage 2** | 1 clock | **Texture Mapping**: Calculates the precise integer Y-coordinate within the 32x32 texture (`tex_y_p2`) corresponding to the current screen pixel. It handles clipping if the calculated coordinate overflows the texture boundary. |
-| **Stage 3** | 1 clock | **Texture ROM Fetch**: Calculates the absolute memory address and reads the 4-bit compressed pixel code from the `textures` ROM (`textures.mem`). |
-| **Stage 4** | 1 clock | **Color Palette Fetch**: Uses the 4-bit pixel code and the texture ID to fetch the full 24-bit RGB color from the `recode_lut` ROM (`recode_lut.mem`). |
-| **Stage 5** | 1 clock | **Shading & Output**: Selects between the solid background colors (`BG_TOP_COLOR`, `BG_BOTTOM_COLOR`) or the fetched wall color. If the wall hit was on the Y-axis (`tex_shade`), it halves the RGB values (bitwise right shift `>> 1`) to simulate lighting, then outputs the final `red_o`, `green_o`, `blue_o`. |
+## Floor and sky
 
-**Total Pipeline Latency**: 6 clock cycles from `px_x_i`/`px_y_i` input to valid RGB output.
+**Floor.** For active rows 241–479 the distance table represents `480 / (row − 240)`. The horizon entry for row 240 uses 480. A four-clock row path prepares the next row's world-space origin A and per-column increment B from the same camera used for walls. At row start the renderer latches B, then A one clock later.
+
+| Floor pixel clock | Operation |
+| --- | --- |
+| 1 | Register the screen column. |
+| 2 | Multiply B by the column for both axes. |
+| 3 | Add A to obtain world X and Y. |
+| 4 | Use the high seven fractional bits of each coordinate to address the repeating 128 × 128 tile. |
+| 5 | Read one RRGGBB texel from `floor_grass.mem`. |
+| 6 | Register floor RGB for selection by the open-ground mask. |
+
+**Sky.** `view_heading` samples the view direction at frame end and publishes the heading at frame start, in units of 1/1024 turn. The sun is fixed at world angle 472 and screen row 60. The signed, wrapped heading difference sets its screen column. Five clocks of coordinate delay and one registered colour decision align the sky with the wall mask.
+
+| Sky parameter | Effect |
+| --- | --- |
+| `SKY_COL = 3CB4E6` | Background RGB |
+| `SUN_R = 27` | White (`FFFFFF`) core, radius in pixels |
+| `HALO_W = 9` | Pale yellow (`FFFBCC`) halo beyond the core |
+
+## Overlays and final priority
+
+- **Player sprite.** In third person, a 99 × 185 box starts at (270 + slide offset, 295). Clock 1 reads the pixel's palette index from the selected pose in `sprite_frames.mem`. Clock 2 reads its palette colour and tests for transparency. Four more registers align the result.
+- **Debug panel.** `debug_overlay` counts frame-end pulses over 25,000,000 pixel clocks. It latches FPS and integer player cell digits for display at frame end. Clock 1 locates the character and shadow, clock 2 reads the glyph bits and clock 3 chooses text, shadow or panel colour. Three more registers align the panel. The 116 × 40 panel begins at (516, 8), with gold (`FFAA00`) labels, white values and a two-pixel shadow.
+- **Mini-map.** A 128-pixel disc centred at (72, 72) shows eight pixels per cell. At clock 1 the logic registers offsets and flags. At clock 2 it rotates the offsets by the player's facing and adds the player position. Clock 3 captures the clamped cell address and local texel coordinates. Clock 4 reads the map. Clock 5 reads the 8 × 8 wall tile from `mm_tex8.mem` and registers the floor, arrow or ring selection. Clock 6 aligns these results.
+- **Composition.** A visible mini-map pixel has first priority, then the debug panel, then an opaque sprite pixel. Elsewhere the wall RGB or its sky/floor replacement reaches the video transmitter.
