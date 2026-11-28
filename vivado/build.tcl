@@ -54,7 +54,8 @@ add_files ../rtl/memfiles/floor_grass.mem
 add_files ../rtl/memfiles/mm_tex8.mem
 add_files ../rtl/memfiles/sprite_frames.mem
 add_files ../rtl/memfiles/sprite_pal.mem
-set_property include_dirs {../rtl/memfiles} [current_fileset]
+set_property include_dirs {../rtl/include ../rtl ../rtl/memfiles} [current_fileset]
+
 # Add constraints
 add_files -fileset constrs_1 ../constraints/pynq-z2.xdc
 
