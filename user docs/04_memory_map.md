@@ -1,11 +1,28 @@
 # Memory Map
 
-## Arrays Inferring ROM/RAM/BRAM
+The game reads seven hexadecimal text files from `rtl/memfiles`. Entries are whitespace-separated. The bytes column gives the tracked file size with LF line endings. A CRLF checkout adds one byte per line. Entry width is the width of the RTL array element.
 
-| Memory Array | Module & File | Address Width | Data Width | Depth | Storage Purpose | Initialization | Port Timing |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `map` | `raycast_top` (`rtl/raycast_top.sv:55`) | 10 bits (`W_MAP_ADDR`) | 3 bits (`W_NUM_TEX`) | 1024 (`MAP_SIZE`) | 2D map geometry. Each element stores the texture ID of a wall block (0 = empty). | `$readmemh("memfiles/map.mem", map)` (`raycast_top.sv:95`) | Single-port, synchronous read (`raycast_top.sv:104`) |
-| `frame_buffer` | `render` (`rtl/render.sv:91`) | 11 bits (`W_BUF_ADDR`) | 23 bits (`W_BUF_DATA`) | 1280 (`BUF_DEPTH` = `FRAME_WIDTH * 2`) | Double-buffered column data. Stores intermediate ray hit properties (texture, shade, hit X, texture step, scaled height) calculated by `column_calc` for the current frame, preventing pipeline stalls. | None | Dual-port (one read, one write), synchronous, read-first behavior (`render.sv:220`) |
-| `textures` | `render` (`rtl/render.sv:181`) | 14 bits (`W_TEXTURES_ADDR`) | 4 bits (`W_PX_CODE`) | 7168 (`TEXTURES_SIZE` = 7 * 32 * 32) | Stores 7 textures, each 32x32. Values are compressed color indices, not raw RGB, to save memory. | `$readmemh("memfiles/textures.mem", textures)` (`render.sv:202`) | Single-port, synchronous read (`render.sv:403`) |
-| `recode_lut` | `render` (`rtl/render.sv:182`) | 7 bits (`W_RECODE_LUT_ADDR`) | 24 bits (`W_PX` = RGB888) | 105 (`RECODE_LUT_SIZE` = 7 * 15) | Color lookup table. Maps the 4-bit compressed `px_code` back into a 24-bit RGB pixel color for a specific texture ID. | `$readmemh("memfiles/recode_lut.mem", recode_lut)` (`render.sv:203`) | Single-port, synchronous read (`render.sv:423`) |
-| `mem` | `delay` (`rtl/dvi/delay.sv:30`) | 3 bits (`W_PTR`) | 3 bits (`WIDTH`) | 6 (`N_CYCLES` = `DEL_CYCLES`) | Delay line for VSYNC/HSYNC signals to keep them synchronized with the pixel data pipeline. | None | Dual-port (write `ptr`, read `ptr`), synchronous write, asynchronous read assignment (`delay.sv:39`, `delay.sv:42`). (*Note: Inferencing varies by synth tool; small depths typically map to distributed RAM or shift registers like SRL16*). |
+The RTL uses the `memfiles` prefix for the build and `../memfiles` when the `SIMULATION` macro is defined.
+
+| File | Layout | Entries | Bits per entry | Text bytes (LF) | Meaning |
+| --- | --- | ---: | ---: | ---: | --- |
+| `map.mem` | 32 rows × 32 cells | 1,024 | 3 | 2,048 | One hex digit per cell. Zero is open. Values 1–7 select walls. Address = 32 × y + x. |
+| `textures.mem` | 7 tiles × 32 × 32 | 7,168 | 4 | 14,336 | One hex digit per texel, 0–E. Indexed by tile, row, column. |
+| `recode_lut.mem` | 7 palettes × 15 slots | 105 | 24 | 557 | RGB888 hex for each wall palette slot. Some values omit leading zeroes. |
+| `mm_tex8.mem` | 7 tiles × 8 × 8 | 448 | 24 | 3,136 | Six hex digits (RRGGBB) per mini-map wall texel. |
+| `floor_grass.mem` | 128 rows × 128 columns | 16,384 | 24 | 114,688 | One RRGGBB texel per line. Generated from `assets/floor/grass_source.png` by `tools/make_floor.py`. |
+| `sprite_frames.mem` | 6 frames × 185 rows × 99 columns | 109,890 | 4 | 219,780 | One palette index per texel. Frames 0–2 face away and 3–5 face forward. Each group holds standing, left-step and right-step poses. |
+| `sprite_pal.mem` | 16 slots | 16 | 24 | 112 | RRGGBB per slot. The sprite selector treats index 0 as transparent. Indices 1–15 are visible. |
+
+`map.mem` contains 319 wall cells and 705 open cells. The wall renderer subtracts one from a wall ID to address texture banks 0–6. Within a wall palette, code 0 is a colour. Transparency applies to the sprite.
+
+## Internal storage
+
+`render.frame_buffer` holds two banks of 640 wall-column records. Each 32-bit record packs a 3-bit texture number, 1 shade bit, 5-bit texture X, 15-bit texture step and 8 upper wall-height bits. The renderer writes one bank as it reads the other. The map also serves movement collision, the camera destination check and the mini-map. The floor distance, orbit trigonometry and heading tables are defined in RTL.
+
+## Processor-visible GPIO
+
+The saved `ps_subsys` block design assigns `axi_gpio_0` a 64 KiB segment starting at `0x41200000`.
+The local handoff gives `C_BASEADDR=0x41200000`, `C_HIGHADDR=0x4120FFFF` and `C_GPIO_WIDTH=9`.
+The controller writes channel 1 with mask `0x1FF`.
+Bits 0–8 carry forward, backward, rotate left, rotate right, sprint, third-person toggle, strafe left, strafe right and front-view orbit, respectively. The ROM addresses above are internal to the renderer.
