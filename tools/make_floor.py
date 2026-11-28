@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Make floor_grass.mem from a 512 x 512 seamless grass image.
+"""Make floor_grass.mem from the square grass source image.
 
 Usage (from the repo root):
     python tools/make_floor.py
 
 Reads:   assets/floor/grass_source.png
-Writes:  rtl/memfiles/floor_grass.mem    64 x 64 texels, 4096 lines, RRGGBB hex
+Writes:  rtl/memfiles/floor_grass.mem    128 x 128 texels, 16384 lines, RRGGBB hex
          tools/floor_grass_preview.png    3 x 3 tiled preview to check the seams
 """
 from pathlib import Path
