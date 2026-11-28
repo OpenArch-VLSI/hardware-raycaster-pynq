@@ -1,17 +1,8 @@
-# Vivado script to open the project in the GUI for inspection
-# Run with: C:\AMDDesignTools\2025.2\Vivado\bin\vivado.bat -mode gui -source vivado\open_gui.tcl
+# Open the saved raycaster project in Vivado.
+# From the repository root: vivado -mode gui -source vivado/open_gui.tcl
 
-set part xc7z020clg400-1
-set top_module pynq_z2_top
-
-create_project -in_memory -part $part
-
-# Add RTL files
-read_verilog -sv [glob ./rtl/include/*.svh]
-read_verilog -sv [glob ./rtl/dvi/*.sv]
-read_verilog -sv [glob ./rtl/*.sv]
-
-# Add constraints
-read_xdc ./constraints/pynq-z2.xdc
-
-puts "Files loaded into in-memory project. You can now browse the RTL, open Elaborated Design, etc."
+set project_file [file join [file dirname [info script]] project hardware-raycaster-pynq.xpr]
+if {![file isfile $project_file]} {
+    error "Raycaster project is missing. Run build.tcl from the vivado directory first."
+}
+open_project $project_file
